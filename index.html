@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>TutorX Map</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+}
+
+#map{
+height:100vh;
+}
+
+.panel{
+position:absolute;
+top:10px;
+left:10px;
+background:white;
+padding:12px;
+z-index:999;
+box-shadow:0 0 10px rgba(0,0,0,0.3);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+
+<b>TutorX Map</b><br>
+Gia sư TP.HCM<br>
+<span id="count">Đang tải...</span>
+
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<script>
+
+const SHEET_URL =
+"https://docs.google.com/spreadsheets/d/1SfMrQ-8rjI1nCwM2rEQK2nY40nQ53MHp45i5BL4YfJc/gviz/tq?tqx=out:csv&gid=962361719"
+
+var map = L.map('map').setView([10.7769,106.7009],11)
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{
+maxZoom:19,
+attribution:'© OpenStreetMap'
+}).addTo(map)
+
+var markers = L.markerClusterGroup()
+
+fetch(SHEET_URL)
+.then(res=>res.text())
+.then(csv=>{
+
+let rows = csv.split("\n").slice(1)
+
+let count = 0
+
+rows.forEach((row,index)=>{
+
+let cols = row.split(",")
+
+let name = cols[0]
+let subject = cols[1]
+let address = cols[2]
+let radius = cols[3]
+
+if(!address) return
+
+setTimeout(()=>{
+
+let geoURL =
+"https://nominatim.openstreetmap.org/search?format=json&q="
++ encodeURIComponent(address)
+
+fetch(geoURL)
+.then(res=>res.json())
+.then(data=>{
+
+if(data.length>0){
+
+let lat = data[0].lat
+let lon = data[0].lon
+
+let marker = L.marker([lat,lon])
+
+marker.bindPopup(
+"<b>"+name+"</b><br>"+
+"Môn: "+subject+"<br>"+
+"Địa chỉ: "+address+"<br>"+
+"Bán kính: "+radius+" km"
+)
+
+markers.addLayer(marker)
+
+L.circle(
+[lat,lon],
+{
+radius:radius*1000,
+color:"green",
+fill:false
+}).addTo(map)
+
+count++
+
+document.getElementById("count").innerHTML =
+"Tổng gia sư: "+count
+
+}
+
+})
+
+},index*1100)
+
+})
+
+map.addLayer(markers)
+
+})
+
+</script>
+
+</body>
+</html>
